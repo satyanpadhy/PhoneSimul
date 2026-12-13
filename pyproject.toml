@@ -1,0 +1,108 @@
+[project]
+name = "phonesimul"
+version = "0.2.0"
+description = "Open-source SIP softphone with custom header injection, IVR testing, and load testing"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+readme = "README.md"
+keywords = ["sip", "softphone", "voip", "ivr", "testing", "pjsip", "load-testing", "sipp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Telecommunications Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Telephony",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Testing :: Traffic Generation",
+]
+# Core + CLI only: headless servers and containers do not need Qt.
+dependencies = [
+    "pyyaml>=6.0",
+    "click>=8.1",
+    "pydantic>=2.5",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.6"]
+keyring = ["keyring>=24"]
+dev = [
+    "pytest>=7.0",
+    "pytest-qt>=4.0",
+    "pytest-timeout>=2.2",
+    "ruff>=0.4",
+    "mypy>=1.8",
+    "types-PyYAML",
+    "pre-commit>=3.0",
+    "PySide6>=6.6",
+]
+package = ["pyinstaller>=6.0"]
+all = ["phonesimul[gui,keyring]"]
+
+[project.scripts]
+phonesimul = "phonesimul.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77.0"]  # 77+: SPDX `license` string (PEP 639)
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+phonesimul = ["gui/resources/*", "data/*.yaml", "py.typed"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = [".backup", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+ignore = [
+    "SIM105",  # try/except/pass is clearer than contextlib.suppress in callbacks
+    "UP007",   # Union[...] needed inside Annotated discriminated unions
+]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 135  # the formatter wraps at 110; aligned "# fmt: skip" blocks may run longer
+
+[tool.ruff.lint.per-file-ignores]
+"src/phonesimul/gui/*" = ["N802"]       # Qt overrides: keyPressEvent, highlightBlock, ...
+"src/phonesimul/core/account.py" = ["N802"]  # PJSUA2 callbacks: onRegState, ...
+"src/phonesimul/core/call.py" = ["N802"]
+"src/phonesimul/core/engine.py" = ["N802"]
+"tests/fakes/*" = ["N802", "N801", "N815"]    # mirrors the pjsua2 API names
+"tests/*" = ["B011"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_configs = true
+ignore_missing_imports = true
+disallow_untyped_defs = false
+check_untyped_defs = false
+exclude = ["tests/fakes/"]
+disable_error_code = ["func-returns-value"]  # `lambda: f() or True` idiom in GUI callbacks
+
+[[tool.mypy.overrides]]
+# PySide6 stubs do not model Qt's "properties as constructor keywords" (QLabel(objectName=...))
+module = "phonesimul.gui.*"
+disable_error_code = ["call-overload", "call-arg", "attr-defined", "assignment"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test"]
+python_functions = ["test_*"]
+timeout = 120
+markers = [
+    "integration: needs a real PJSIP build and a SIP server (see tests/integration/README.md)",
+    "gui: needs PySide6",
+]

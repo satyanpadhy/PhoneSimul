@@ -1,0 +1,61 @@
+# IVR menu navigation: wait for the greeting to play and finish, press 1, wait for the
+# next prompt, press 2, check the IVR received our test headers.
+#   phonesimul --demo scenario scenarios/ivr_test.yaml
+#   phonesimul -c my.yaml scenario scenarios/ivr_test.yaml --var HOST=pbx --var IVR=8001
+name: "IVR main menu"
+description: "Greeting -> 1 (sales) -> prompt -> 2 (billing)"
+tags: [ivr, smoke]
+vars:
+  HOST: demo.phonesimul
+  IVR: echo
+
+steps:
+  - action: call
+    target: "sip:${IVR}@${HOST}"
+    headers:
+      - name: X-Test-Scenario
+        value: ivr-main-menu
+        methods: [INVITE, BYE]
+      - "X-Run-ID: ${RUN_ID}"
+    timeout: 30
+
+  - action: wait_for_audio          # greeting starts
+    timeout: 10
+
+  - action: wait_for_silence        # greeting ends
+    min_duration: 0.8
+    timeout: 30
+
+  - action: send_dtmf
+    digits: "1"
+    method: rfc2833
+
+  - action: wait_for_audio          # the "sales" prompt
+    timeout: 10
+
+  - action: wait_for_silence
+    min_duration: 0.8
+
+  - action: send_dtmf
+    digits: "2"
+
+  - action: record_start
+    file: "recordings/ivr-${RUN_ID}.wav"
+
+  - action: wait
+    duration: 2
+
+  - action: record_stop
+
+  - action: hangup
+
+assertions:
+  - type: call_connected
+  - type: header_present            # our INVITE carried the header
+    header: X-Test-Scenario
+    direction: send
+    method: INVITE
+  - type: message_received          # the IVR answered with 200 OK
+    method: INVITE
+    status: 200
+  - type: no_errors

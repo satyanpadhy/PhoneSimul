@@ -1,0 +1,28 @@
+# PhoneSimul with Docker Compose.
+#   PHONESIMUL_PASSWORD=secret docker compose run --rm phonesimul -c configs/my.yaml register
+#   docker compose up -d listen            # a UAS that answers on port 5070
+#
+# Host networking is recommended: RTP uses a range of UDP ports that bridge-mode NAT
+# would have to publish one by one (and SIP Contact/SDP would carry container addresses).
+services:
+  phonesimul:
+    build: .
+    image: phonesimul:latest
+    network_mode: host
+    working_dir: /work
+    volumes:
+      - ./:/work
+    environment:
+      - PHONESIMUL_PASSWORD
+    command: ["--help"]
+
+  listen:
+    image: phonesimul:latest
+    network_mode: host
+    restart: unless-stopped
+    stop_grace_period: 15s
+    working_dir: /work
+    volumes:
+      - ./recordings:/work/recordings
+    command: ["--log-format", "json", "listen", "--port", "5070", "--max-calls", "200",
+              "--record-dir", "recordings", "--max-duration", "300", "--events", "json"]

@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: mypy src/phonesimul
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.12"]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - name: Qt system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1
+      - run: pip install -e ".[dev]"
+      - run: pytest tests/unit -v
+      - name: Demo-mode scenario smoke test
+        run: phonesimul --demo -q scenario scenarios/ --report-format junit --report-file results/junit.xml
+      - name: Demo-mode load test smoke test
+        run: phonesimul --demo -q loadtest --profile profiles/load_test.yaml --rate 20 --max-calls 100 --hold 1 --min-success-rate 100 --report-format json --report-file results/loadtest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.os }}-${{ matrix.python }}
+          path: results/
+
+  pjsip:
+    # Builds the real SIP stack and runs the PJSIP-backed tests. Integration tests against a
+    # SIP server run only when the PHONESIMUL_IT_* secrets/variables are configured.
+    runs-on: ubuntu-latest
+    env:
+      PHONESIMUL_IT_CONFIG: ${{ vars.PHONESIMUL_IT_CONFIG }}
+      PHONESIMUL_IT_TARGET: ${{ vars.PHONESIMUL_IT_TARGET }}
+      PHONESIMUL_IT_BUSY: ${{ vars.PHONESIMUL_IT_BUSY }}
+      PHONESIMUL_PASSWORD: ${{ secrets.PHONESIMUL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y build-essential swig libssl-dev
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/pjproject-2.15.1
+          key: pjsip-2.15.1-${{ hashFiles('scripts/config_site.h') }}
+      - run: PYTHON=python bash scripts/build_pjsip.sh
+      - run: pip install -e ".[dev]"
+      - run: phonesimul version
+      - run: pytest tests/integration -v

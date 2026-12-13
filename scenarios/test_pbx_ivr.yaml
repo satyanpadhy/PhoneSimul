@@ -1,0 +1,38 @@
+# IVR check against the local test PBX (deploy/test-pbx): extension 700 plays a ~20 s menu and
+# hangs up a few seconds after you press 1. If the digit is not detected, the menu keeps playing
+# and wait_for_hangup fails.
+#   . .\deploy\test-pbx\start-test-pbx.ps1
+#   phonesimul -c configs/test_pbx.yaml scenario scenarios/test_pbx_ivr.yaml --audio   (--audio: listen)
+name: "Test PBX IVR: press 1"
+description: "Menu prompt -> DTMF 1 -> 'you entered one, goodbye' -> PBX hangs up"
+tags: [test-pbx, ivr]
+vars:
+  IVR: "700"
+
+steps:
+  - action: call
+    target: "${IVR}"
+    timeout: 15
+
+  - action: wait_for_audio          # the menu prompt has started
+    timeout: 10
+
+  - action: wait
+    duration: 2
+
+  - action: send_dtmf
+    digits: "1"
+    method: rfc2833
+
+  - action: wait_for_audio          # "you entered one"
+    timeout: 5
+
+  - action: wait_for_hangup         # "goodbye", then the PBX hangs up (the menu alone is ~20 s)
+    timeout: 10
+
+assertions:
+  - type: call_connected
+  - type: message_received
+    method: INVITE
+    status: 200
+  - type: no_errors

@@ -1,0 +1,21 @@
+# DTMF round trip against an echo service: what we send must come back.
+name: "DTMF echo"
+tags: [dtmf, smoke]
+vars:
+  HOST: demo.phonesimul
+  ECHO: echo
+
+steps:
+  - action: call
+    target: "sip:${ECHO}@${HOST}"
+  - action: send_dtmf
+    digits: "123#"
+    interval: 0.3
+  - action: wait_for_dtmf
+    digits: "123#"
+    timeout: 10
+  - action: hangup
+
+assertions:
+  - type: dtmf_received
+    expected: "123#"

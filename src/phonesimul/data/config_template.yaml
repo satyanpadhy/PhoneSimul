@@ -1,0 +1,42 @@
+# PhoneSimul configuration - full reference: docs/configuration.md
+# Validate after editing:  phonesimul config validate
+config_version: 1
+
+engine:
+  max_calls: 4                 # concurrent calls (>31 needs a tuned PJSIP build)
+  log_level: 3                 # PJSIP verbosity 0-6
+  sip_trace: true              # capture SIP messages for the trace / scenario assertions
+  max_call_duration: 0         # safety hangup in seconds (0 = never)
+
+media:
+  codecs: ["PCMU/8000", "PCMA/8000"]
+  echo_cancellation: true
+  null_audio: false            # true on servers / containers without a sound card
+  capture_device: ""           # device name substring ("" = system default)
+  playback_device: ""
+
+transports:
+  - type: udp
+    port: 0                    # 0 = any free port; use 5060 to receive unregistered calls
+
+# Headers added to outgoing messages. methods: ["*"] = every method PhoneSimul sends.
+headers:
+  - name: X-PhoneSimul-Run
+    value: "${RUN_ID}"
+    methods: [INVITE]
+
+accounts:
+  - id: main
+    display_name: "Test User"
+    sip_uri: "sip:1001@pbx.example.com"
+    # registrar defaults to the sip_uri domain; proxy: "sip:sbc.example.com"
+    auth_username: "1001"
+    password_env: PHONESIMUL_PASSWORD   # never commit passwords: env var, file or keyring
+    transport: udp
+    reg_expiry: 300
+    headers:
+      - name: X-Tenant-ID
+        value: tenant-42
+    incoming:
+      action: ring             # ring | answer | reject
+      ring_timeout: 60

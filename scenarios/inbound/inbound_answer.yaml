@@ -1,0 +1,14 @@
+# Inbound test: wait for a call to our account, answer it, play a prompt, hang up.
+# Trigger the call from the system under test (or SIPp) after starting the scenario.
+name: "Answer inbound call"
+tags: [inbound]
+steps:
+  - action: wait_for_incoming
+    timeout: 60
+    from_pattern: ".*"
+  - action: wait
+    duration: 3
+  - action: hangup
+
+assertions:
+  - type: call_connected

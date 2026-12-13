@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# Tool caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local backups
+.backup/
+
+# Generated per machine by deploy/test-pbx/start-test-pbx.ps1 (contain this machine's WSL IP)
+configs/test_pbx.yaml
+configs/test_pbx_ca.pem
+
+# Your own configs (keep my_pbx.yaml as the template; copy it to *.local.yaml for real systems)
+configs/*.local.yaml
+
+# Test output
+scenarios/recordings/
+results/
+*.trace
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

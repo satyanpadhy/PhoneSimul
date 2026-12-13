@@ -1,0 +1,50 @@
+# Headless load generator against an SBC/PBX (container or CI runner).
+# Needs a PJSIP build with raised limits (scripts/config_site.h) for > 31 calls.
+#   PHONESIMUL_PASSWORD=... phonesimul -c configs/production_loadtest.yaml loadtest \
+#       "sip:9${CALL_INDEX}@pbx.example.com" --rate 10 --max-calls 1000 --concurrency 200 \
+#       --hold 30 --report-format json --report-file results/run.json --min-success-rate 99
+config_version: 1
+
+engine:
+  max_calls: 512
+  log_level: 1
+  console_log_level: 1
+  sip_trace: false             # enable only when debugging: costs CPU per message
+  poll_interval_ms: 5
+  max_call_duration: 3600      # never leave a call up longer than an hour
+
+media:
+  null_audio: true
+  echo_cancellation: false
+  clock_rate: 8000
+  codecs: ["PCMU/8000", "PCMA/8000"]
+  codecs_exclusive: true
+  rtp_port: 20000
+  rtp_port_range: 10000        # open this UDP range in the firewall
+
+transports:
+  - type: udp
+    port: 5060
+  - type: tcp                  # large INVITEs (>1300 bytes) need TCP
+    port: 5060
+
+logging:
+  level: INFO
+  format: json
+  file: /var/log/phonesimul/phonesimul.log
+
+headers:
+  - name: X-Load-Run
+    value: "${RUN_ID}"
+    methods: [INVITE]
+  - name: X-Call-Seq
+    value: "${SEQ}"
+    methods: [INVITE]
+
+accounts:
+  - id: loadgen
+    sip_uri: "sip:loadgen@pbx.example.com"
+    auth_username: loadgen
+    password_env: PHONESIMUL_PASSWORD
+    transport: udp
+    reg_retry_max: 120

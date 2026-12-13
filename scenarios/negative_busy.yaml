@@ -1,0 +1,19 @@
+# Negative test: the destination must reject with 486 Busy Here.
+name: "Busy destination"
+tags: [negative, smoke]
+vars:
+  HOST: demo.phonesimul
+  BUSY_EXT: "486"
+
+steps:
+  - action: call
+    target: "sip:${BUSY_EXT}@${HOST}"
+    expect: fail
+    expect_code: 486
+    timeout: 15
+
+assertions:
+  - type: call_connected
+    expected: false
+  - type: response_code
+    expected: 486

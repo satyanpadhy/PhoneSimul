@@ -1,0 +1,22 @@
+# Blind transfer: connect, then REFER the far end to another destination.
+name: "Blind transfer"
+tags: [transfer]
+vars:
+  HOST: demo.phonesimul
+  EXT: "2000"
+  TRANSFER_TO: "3000"
+
+steps:
+  - action: call
+    target: "sip:${EXT}@${HOST}"
+  - action: wait
+    duration: 1
+  - action: transfer
+    target: "sip:${TRANSFER_TO}@${HOST}"
+    wait: true
+
+assertions:
+  - type: call_connected
+  - type: message_received
+    direction: send
+    method: REFER

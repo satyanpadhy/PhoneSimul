@@ -1,0 +1,25 @@
+# Your PBX test account. Replace the 4 values marked EDIT, then:
+#   $env:PHONESIMUL_PASSWORD = "..."          (the password never goes in this file)
+#   phonesimul -c configs/my_pbx.yaml register
+config_version: 1
+
+engine:
+  max_calls: 50
+
+media:
+  codecs: ["PCMU/8000", "PCMA/8000"]
+
+transports:
+  - type: udp        # EDIT if your PBX uses tcp or tls
+    port: 0          # any free local port
+
+accounts:
+  - id: pbx
+    display_name: "PhoneSimul Test"
+    sip_uri: "sip:1001@pbx.example.com"        # EDIT: sip:<extension>@<PBX host or SIP domain>
+    registrar: "sip:pbx.example.com"           # EDIT: sip:<PBX host>  (add :5080 etc. if not 5060)
+    auth_username: "1001"                      # EDIT: auth username (often = the extension)
+    password_env: PHONESIMUL_PASSWORD
+    transport: udp
+    register_on_start: true
+    reg_expiry: 300

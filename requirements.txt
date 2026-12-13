@@ -1,0 +1,4 @@
+pyyaml>=6.0
+click>=8.1
+pydantic>=2.5
+# GUI (optional): PySide6>=6.6   -> pip install ".[gui]"

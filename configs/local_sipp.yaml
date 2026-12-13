@@ -1,0 +1,25 @@
+# Local test without a PBX: call a SIPp answering peer on 127.0.0.1:5070.
+#   sipp -sf scenarios/sipp/uas_answer.xml -i 127.0.0.1 -p 5070
+#   phonesimul -c configs/local_sipp.yaml call sip:service@127.0.0.1:5070 -d 5
+config_version: 1
+
+engine:
+  max_calls: 20
+  log_level: 3
+
+media:
+  null_audio: true
+
+transports:
+  - type: udp
+    port: 0
+
+accounts:
+  - id: local
+    display_name: "Local tester"
+    sip_uri: "sip:tester@127.0.0.1"
+    register_on_start: false
+    headers:
+      - name: X-Correlation-ID
+        value: "${RANDOM_UUID}"
+        methods: [INVITE]

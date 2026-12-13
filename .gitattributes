@@ -1,0 +1,11 @@
+# LF everywhere, also in Windows checkouts: install.sh and the Asterisk configs run inside WSL
+# straight from the Windows folder, and bash breaks on CRLF.
+* text=auto eol=lf
+
+# cmd.exe needs CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.wav binary
+*.png binary
+*.ico binary

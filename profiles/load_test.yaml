@@ -1,0 +1,13 @@
+# Load test profile:  phonesimul [--demo] loadtest --profile profiles/load_test.yaml
+# Any command-line option overrides the value here.
+targets:
+  - "sip:echo@demo.phonesimul"
+rate: 5                 # calls per second
+total: 50               # calls to attempt
+concurrency: 30         # simultaneous calls
+duration: 60            # max seconds of generation
+hold: 5                 # seconds each call stays up
+setup_timeout: 10
+headers:
+  - "X-Load-Run: ${RUN_ID}"
+  - "X-Call-Index: ${CALL_INDEX}"

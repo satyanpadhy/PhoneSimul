@@ -1,0 +1,46 @@
+# PhoneSimul - default engine/media settings (no accounts).
+# Copy to ./phonesimul.yaml or ~/.phonesimul/config.yaml and add accounts.
+# Full reference: docs/configuration.md
+config_version: 1
+
+engine:
+  max_calls: 4
+  log_level: 3
+  console_log_level: 3
+  sip_trace: true
+  poll_interval_ms: 10
+  shutdown_timeout: 5
+  max_call_duration: 0
+
+media:
+  clock_rate: 16000
+  echo_cancellation: true
+  ec_tail_len: 200
+  codecs: ["PCMU/8000", "PCMA/8000"]
+  jitter_buffer_min: -1        # -1 = auto
+  jitter_buffer_max: -1
+  rtp_port: 4000
+  rtp_port_range: 0
+  null_audio: false
+
+transports:
+  - type: udp
+    port: 0                    # 0 = any free port
+
+nat:
+  stun_servers: []             # e.g. ["stun.l.google.com:19302"] when behind NAT
+  ice_enabled: false
+  rewrite_contact: true
+  keepalive_interval: 15
+
+security:
+  srtp_mode: disabled          # disabled | optional | mandatory
+  tls_verify_server: true
+
+logging:
+  level: INFO
+  format: text                 # text | json
+  file: ""
+  sip_trace_file: ""
+
+accounts: []

@@ -1,0 +1,29 @@
+# Basic outbound call: answer, talk 10 s, hang up.
+#   phonesimul --demo scenario scenarios/basic_call.yaml
+#   phonesimul -c my.yaml scenario scenarios/basic_call.yaml --var HOST=pbx.example.com --var EXT=600
+name: "Basic call"
+description: "Call, stay connected 10 seconds, hang up"
+tags: [smoke]
+vars:
+  HOST: demo.phonesimul
+  EXT: "2000"
+
+steps:
+  - action: call
+    target: "sip:${EXT}@${HOST}"
+    headers:
+      - "X-Test-Case: basic-call"
+    timeout: 30
+
+  - action: wait
+    duration: 10
+
+  - action: hangup
+
+assertions:
+  - type: call_connected
+  - type: min_duration
+    expected: 9
+  - type: max_pdd_ms
+    expected: 5000
+  - type: no_errors
