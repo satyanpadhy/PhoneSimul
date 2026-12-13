@@ -37,6 +37,26 @@ def test_registration_shown(window, qtbot):
     qtbot.waitUntil(lambda: window.status_reg.text() == "Registered 1/1", timeout=5000)
 
 
+def test_registration_done_before_window_is_shown(qtbot, tmp_path):
+    """Registration can finish before the window subscribes to events (slow Qt start-up on
+    macOS CI): the window must still show it."""
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path / "qsettings"))
+    from phonesimul.gui.main_window import MainWindow
+
+    app = PhoneSimulApp(demo=True, load_plugins=False)
+    app.initialize(strict=False)
+    try:
+        account = app.get_account()
+        account.register()
+        assert account.wait_for_registration(5)
+        w = MainWindow(app, config_path=None)
+        qtbot.addWidget(w)
+        assert w.status_reg.text() == "Registered 1/1"
+    finally:
+        app.shutdown()
+
+
 def test_outgoing_call_flow(window, qtbot):
     window.phone.number.setText("2000")
     window.phone._on_call_clicked()

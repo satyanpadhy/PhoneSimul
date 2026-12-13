@@ -74,6 +74,20 @@ class TestLogging:
         text = (tmp_path / "t" / "trace.log").read_text()
         assert "--> " in text and "INVITE sip:x" in text
 
+    def test_trace_file_has_no_doubled_carriage_returns(self, tmp_path):
+        """SIP's CRLF line ends must not become "\\r\\r\\n" (a blank line after every header on Windows)."""
+        bus = EventBus()
+        path = tmp_path / "trace.log"
+        trace = SipTraceFile(str(path))
+        trace.attach(bus)
+        bus.emit(EventType.SIP_MESSAGE_LOG, direction="send",
+                 message="INVITE sip:x SIP/2.0\r\nVia: SIP/2.0/UDP h\r\nX-Run: 1\r\n\r\n")
+        trace.close()
+        raw = path.read_bytes()
+        assert b"\r\r" not in raw
+        lines = raw.decode().splitlines()
+        assert lines[1:4] == ["INVITE sip:x SIP/2.0", "Via: SIP/2.0/UDP h", "X-Run: 1"]
+
 
 PLUGIN = """
 from phonesimul.plugins.base import PhoneSimulPlugin

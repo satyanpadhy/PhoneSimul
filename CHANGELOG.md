@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **WAV playback, recording and in-band DTMF stopped after hold/resume** (or any re-INVITE that restarts the media stream). The call gets a new conference-bridge port, and the player, recorder and tone generator are now reconnected to it. Found with the new `scenarios/test-pbx/echo_audio_hold.yaml` on Asterisk.
+- **GUI status bar stayed at "No registrations"** when an account registered before the window was ready (slow start-up; failed the GUI test on macOS CI). The window now shows registrations that completed before it opened.
+- **SIP trace files on Windows** (`--trace-file`, `logging.sip_trace_file`, GUI "Save...") had a blank line after every header: SIP's CRLF line ends were written as `\r\r\n`.
 - **CI**: the demo smoke test ran the test-PBX scenario, which needs a real PBX (moved to `scenarios/test-pbx/`); the `pjsip` job lacked Qt's system libraries, which pytest-qt loads at start-up.
 - **PDD and setup time** are now measured from the moment the INVITE is sent, not from when the call object was created. Local work before the INVITE was counted as post-dial delay: the first SRTP call of a process (libsrtp start-up) showed about 900 ms instead of 15 ms, and queued load-test calls were inflated too.
 - **Test PBX**: the menu's echo test (option 3) never echoed, because extension 600 plays a 22-second prompt first. It now calls the new extension 601.

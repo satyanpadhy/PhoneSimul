@@ -78,6 +78,7 @@ class MainWindow(QMainWindow):
         self._build()
         self._build_menus()
         self._connect()
+        self._seed_registration()
 
         if self.app.offline_reason:
             self.phone.set_idle_text("SIP engine unavailable")
@@ -336,6 +337,20 @@ class MainWindow(QMainWindow):
         self.status_calls.setText(f"Calls: {len(self.app.active_calls)}")
 
     # ── Events ──────────────────────────────────────────────────
+
+    def _seed_registration(self) -> None:
+        """Show registrations that completed before this window subscribed to events.
+
+        Accounts start registering in app.initialize(); on a slow machine (first Qt start-up,
+        macOS CI) the result arrives before the window exists, and the status bar stayed at
+        "No registrations".
+        """
+        for account in self.app.accounts:
+            if account.reg_code and account.id not in self._registration:
+                status = f"{account.reg_code} {account.reg_reason}".strip()
+                self._registration[account.id] = (account.is_registered, status)
+        self._update_dot()
+        self._update_status()
 
     def _on_registration(self, data: dict) -> None:
         ok = data.get("is_registered", False)

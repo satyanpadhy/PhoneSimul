@@ -145,4 +145,4 @@ class SipTraceViewer(QWidget):
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
-                f.write(self.text())
+                f.write(self.text().replace("\r\n", "\n"))  # no "\r\r\n" on Windows

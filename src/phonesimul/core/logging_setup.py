@@ -95,8 +95,11 @@ class SipTraceFile:
             time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()) + f".{int(time.time() * 1000) % 1000:03d}"
         )
         arrow = "-->" if direction == "send" else "<--"
+        # SIP lines end in CRLF; the text-mode file adds its own CR on Windows ("\r\r\n" showed up
+        # as a blank line after every header). Write plain newlines and let the file translate them.
+        text = message.strip().replace("\r\n", "\n")
         record = logging.LogRecord("siptrace", logging.INFO, "", 0,
-                                   f"{arrow} {stamp} {direction.upper()}\n{message.strip()}\n", None, None)  # fmt: skip
+                                   f"{arrow} {stamp} {direction.upper()}\n{text}\n", None, None)  # fmt: skip
         with self._lock:
             self._handler.emit(record)
 
