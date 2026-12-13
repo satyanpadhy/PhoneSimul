@@ -40,14 +40,16 @@ def test_pdd_starts_when_invite_is_sent(demo_app, monkeypatch):
     make = DemoCall._do_make_call
 
     def slow_make(self, dest_uri):
-        time.sleep(0.5)
+        time.sleep(1.5)
         make(self, dest_uri)
 
     monkeypatch.setattr(DemoCall, "_do_make_call", slow_make)
     call = demo_app.make_call("2000")
     assert call.wait_for_state(CallState.EARLY, timeout=10)
     assert call.metrics.invite_sent
-    assert 500 <= call.metrics.pdd_ms < 1000  # the demo rings 0.6 s after the INVITE
+    # The demo rings 0.6 s after the INVITE. Counting the 1.5 s before it would give >= 2.1 s;
+    # the upper bound leaves room for slow CI runners.
+    assert 500 <= call.metrics.pdd_ms < 1400
     call.hangup()
 
 

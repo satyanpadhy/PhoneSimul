@@ -30,6 +30,12 @@ dependencies = [
     "pydantic>=2.5",
 ]
 
+[project.urls]
+Homepage = "https://github.com/satyanpadhy/PhoneSimul"
+Documentation = "https://github.com/satyanpadhy/PhoneSimul/tree/main/docs"
+Issues = "https://github.com/satyanpadhy/PhoneSimul/issues"
+Changelog = "https://github.com/satyanpadhy/PhoneSimul/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 gui = ["PySide6>=6.6"]
 keyring = ["keyring>=24"]

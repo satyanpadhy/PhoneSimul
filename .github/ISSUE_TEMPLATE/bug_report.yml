@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Before pasting configs, logs or SIP traces, remove passwords, real phone numbers and hostnames.**
+        `phonesimul config show` prints your config with passwords masked. Security problems: see SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact command or scenario file you ran.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Output of `phonesimul version`"
+      placeholder: "phonesimul 0.2.0 / pjsip 2.15.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Platform
+      options: [Windows, Linux, macOS, Docker, WSL, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [GUI, CLI, Scenario, Load test, listen (UAS), Demo mode only]
+  - type: input
+    id: pbx
+    attributes:
+      label: PBX / SIP server
+      placeholder: "e.g. Asterisk 20 (bundled test PBX), FreeSWITCH, an SBC, a cloud provider"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or SIP trace (secrets removed)
+      description: "Run with `-v --trace-file trace.txt` for details."
+      render: text

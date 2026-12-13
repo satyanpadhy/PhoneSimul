@@ -31,8 +31,9 @@ jobs:
       - name: Qt system libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1
-      - run: pip install -e ".[dev]"
-      - run: pytest tests/unit -v
+      # The annotate plugin turns each failing test into an annotation on the run's summary page
+      - run: pip install -e ".[dev]" pytest-github-actions-annotate-failures
+      - run: pytest tests/unit -v --durations=15
       - name: Demo-mode scenario smoke test
         run: phonesimul --demo -q scenario scenarios/ --report-format junit --report-file results/junit.xml
       - name: Demo-mode load test smoke test
@@ -48,6 +49,7 @@ jobs:
     # SIP server run only when the PHONESIMUL_IT_* secrets/variables are configured.
     runs-on: ubuntu-latest
     env:
+      QT_QPA_PLATFORM: offscreen
       PHONESIMUL_IT_CONFIG: ${{ vars.PHONESIMUL_IT_CONFIG }}
       PHONESIMUL_IT_TARGET: ${{ vars.PHONESIMUL_IT_TARGET }}
       PHONESIMUL_IT_BUSY: ${{ vars.PHONESIMUL_IT_BUSY }}
@@ -56,12 +58,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y build-essential swig libssl-dev
+      # Qt libraries: the dev extra installs pytest-qt, which loads PySide6 at pytest start-up
+      - run: sudo apt-get update && sudo apt-get install -y build-essential swig libssl-dev libegl1 libxkbcommon0 libgl1
       - uses: actions/cache@v4
         with:
           path: /tmp/pjproject-2.15.1
           key: pjsip-2.15.1-${{ hashFiles('scripts/config_site.h') }}
       - run: PYTHON=python bash scripts/build_pjsip.sh
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev]" pytest-github-actions-annotate-failures
       - run: phonesimul version
       - run: pytest tests/integration -v

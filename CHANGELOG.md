@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **WAV playback, recording and in-band DTMF stopped after hold/resume** (or any re-INVITE that restarts the media stream). The call gets a new conference-bridge port, and the player, recorder and tone generator are now reconnected to it. Found with the new `scenarios/test-pbx/echo_audio_hold.yaml` on Asterisk.
+- **CI**: the demo smoke test ran the test-PBX scenario, which needs a real PBX (moved to `scenarios/test-pbx/`); the `pjsip` job lacked Qt's system libraries, which pytest-qt loads at start-up.
 - **PDD and setup time** are now measured from the moment the INVITE is sent, not from when the call object was created. Local work before the INVITE was counted as post-dial delay: the first SRTP call of a process (libsrtp start-up) showed about 900 ms instead of 15 ms, and queued load-test calls were inflated too.
 - **Test PBX**: the menu's echo test (option 3) never echoed, because extension 600 plays a 22-second prompt first. It now calls the new extension 601.
 - **Test PBX**: `install.sh` no longer prints a procps warning ("screen size is bogus") when run from `wsl.exe`.
@@ -14,7 +16,9 @@ This project follows [Semantic Versioning](https://semver.org/).
   - TLS on port 5061 (TLS 1.2, self-signed certificate regenerated when the WSL address changes; `start-test-pbx.ps1` copies it to `configs/test_pbx_ca.pem`);
   - extension 1003, which requires SRTP (SDES);
   - number 601, an echo without a prompt;
-  - `install.sh --check`, which `start-test-pbx.ps1` uses to reinstall the Asterisk configs when they change.
+  - `install.sh --check`, which `start-test-pbx.ps1` uses to reinstall the Asterisk configs when they change;
+  - `scenarios/test-pbx/`: the IVR scenario (moved from `scenarios/test_pbx_ivr.yaml`) and a new echo, recording and hold scenario. Menu option 5 runs both.
+- **README**: badges, a screenshot, install-from-GitHub steps, the test PBX, a "Make it your own" guide, tested platforms, and where to get help. Issue templates, project URLs, and private vulnerability reporting in `SECURITY.md`.
 - Verified on real PJSIP 2.15.1 against the test PBX: WAV playback and recording (CLI, scenario steps, `listen`, load tests), hold/resume, blind and attended transfer, TCP, TLS with certificate verification (Linux build), and SRTP over UDP and TLS.
 
 ## [0.2.0] - 2026-12-10

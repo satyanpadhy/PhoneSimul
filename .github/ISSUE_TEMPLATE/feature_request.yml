@@ -1,0 +1,22 @@
+name: Feature request
+description: Something PhoneSimul should do, or a SIP feature your platform needs
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to test or do?
+      description: Describe the use case first, then the feature you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could PhoneSimul support it?
+      description: "For example: a new scenario step, header variable, CLI option or GUI control. Could a plugin do it today?"
+  - type: textarea
+    id: sip
+    attributes:
+      label: SIP details (optional)
+      description: Example messages, RFCs or vendor documents. Remove real phone numbers and hostnames.
+      render: text

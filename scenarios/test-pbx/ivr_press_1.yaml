@@ -2,7 +2,8 @@
 # hangs up a few seconds after you press 1. If the digit is not detected, the menu keeps playing
 # and wait_for_hangup fails.
 #   . .\deploy\test-pbx\start-test-pbx.ps1
-#   phonesimul -c configs/test_pbx.yaml scenario scenarios/test_pbx_ivr.yaml --audio   (--audio: listen)
+#   phonesimul -c configs/test_pbx.yaml scenario scenarios/test-pbx/ivr_press_1.yaml --audio   (--audio: listen)
+# Kept out of the top scenarios/ folder: it needs the real test PBX (it fails in --demo mode).
 name: "Test PBX IVR: press 1"
 description: "Menu prompt -> DTMF 1 -> 'you entered one, goodbye' -> PBX hangs up"
 tags: [test-pbx, ivr]

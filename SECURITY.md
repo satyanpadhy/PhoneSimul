@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities **privately** to the maintainers, not in a public issue. Include the version (`phonesimul version`), the configuration involved (with secrets removed), and steps to reproduce. You should get an acknowledgement within a few working days and a fix or mitigation plan after triage.
+Please report vulnerabilities **privately**, not in a public issue: on GitHub, open the repository's **Security** tab and choose **Report a vulnerability** ([direct link](https://github.com/satyanpadhy/PhoneSimul/security/advisories/new)). Only the maintainers see the report. Include the version (`phonesimul version`), the configuration involved (with secrets removed), and steps to reproduce. You should get an acknowledgement within a few working days and a fix or mitigation plan after triage.
 
 ## Secrets
 

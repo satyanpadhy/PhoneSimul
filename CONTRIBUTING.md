@@ -2,7 +2,11 @@
 
 ## Development setup
 
+Fork the repository on GitHub, then:
+
 ```bash
+git clone https://github.com/<you>/PhoneSimul.git
+cd PhoneSimul
 python -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -e ".[dev,gui]"
@@ -21,7 +25,7 @@ pytest tests/unit -q            # unit tests (no PJSIP needed)
 phonesimul --demo scenario scenarios/ --report-format junit --report-file results/junit.xml
 ```
 
-Integration tests need a real SIP target and are skipped otherwise:
+Integration tests need a real SIP target and are skipped otherwise. The local test PBX in [deploy/test-pbx](deploy/test-pbx/README.md) provides one:
 
 ```bash
 export PHONESIMUL_IT_CONFIG=configs/my_lab.yaml
@@ -51,7 +55,7 @@ These are not negotiable (see [docs/architecture.md](docs/architecture.md)):
 ## Style
 
 - Python 3.10+, type hints on public functions, docstrings on public classes and methods.
-- Ruff (line length 100). UTF-8, LF line endings; YAML with 2-space indentation.
+- Ruff (line length 110). UTF-8, LF line endings (enforced by `.gitattributes`); YAML with 2-space indentation.
 - Keep CLI output split: results to stdout, human messages and logs to stderr.
 
 ## Pull request checklist

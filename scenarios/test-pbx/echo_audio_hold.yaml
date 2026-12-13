@@ -1,0 +1,47 @@
+# Audio path check against the local test PBX (deploy/test-pbx): extension 601 echoes back what
+# we send. A looped tone must come back, stop while the call is on hold, and return on resume.
+# The far end's audio is recorded to recordings/echo.wav next to this file.
+#   . .\deploy\test-pbx\start-test-pbx.ps1
+#   phonesimul -c configs/test_pbx.yaml scenario scenarios/test-pbx/
+name: "Test PBX echo: audio, recording, hold"
+description: "Tone -> echoed back and recorded -> hold silences it -> resume brings it back"
+tags: [test-pbx, audio]
+vars:
+  ECHO: "601"
+
+steps:
+  - action: call
+    target: "${ECHO}"
+    timeout: 15
+
+  - action: record_start
+    file: "recordings/echo.wav"
+
+  - action: play_audio
+    file: "tone_1khz.wav"
+    loop: true
+
+  - action: wait_for_audio          # our tone, echoed back by the PBX
+    timeout: 5
+
+  - action: hold                    # re-INVITE sendonly: the PBX stops sending
+  - action: wait_for_silence
+    timeout: 6
+    min_duration: 1.5
+
+  - action: unhold
+  - action: wait_for_audio          # the echo is back (player and recorder survive the re-INVITE)
+    timeout: 5
+  - action: wait
+    duration: 1
+
+  - action: record_stop
+  - action: hangup
+
+assertions:
+  - type: call_connected
+  - type: body_matches              # the hold re-INVITE offered sendonly
+    pattern: "a=sendonly"
+    direction: send
+    method: INVITE
+  - type: no_errors

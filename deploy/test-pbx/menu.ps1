@@ -59,7 +59,7 @@ function Invoke-Choice([string]$Choice) {
         "2" { return Invoke-PhoneSimul @("-c", $cfg, "call", "700", "-d", "8", "--dtmf", "1", "--dtmf-delay", "6") }
         "3" { return Invoke-PhoneSimul @("-c", $cfg, "call", "601", "-d", "20") }   # 600 has a 22 s prompt first
         "4" { return Invoke-PhoneSimul @("-c", $cfg, "call", "486", "--expect-code", "486", "--no-audio") }
-        "5" { return Invoke-PhoneSimul @("-q", "-c", $cfg, "scenario", "scenarios\test_pbx_ivr.yaml") }
+        "5" { return Invoke-PhoneSimul @("-q", "-c", $cfg, "scenario", "scenarios\test-pbx") }
         "6" { return Invoke-PhoneSimul @("-q", "-c", $cfg, "loadtest", "800", "-a", "1001", "--rate", "5",
                                          "--max-calls", "50", "--hold", "5", "--progress-interval", "5",
                                          "--min-success-rate", "99") }
@@ -115,7 +115,7 @@ while ($true) {
     Write-Host "  2  Call the IVR (700) and press 1 - you hear it on your speakers/headset"
     Write-Host "  3  Echo test (601) for 20 s - speak and hear yourself"
     Write-Host "  4  Busy test (486) - expects 486 Busy Here"
-    Write-Host "  5  Automated IVR scenario (no sound)"
+    Write-Host "  5  Automated scenarios: IVR, echo audio and hold (no sound)"
     Write-Host "  6  Load test: 50 calls through the PBX"
     Write-Host "  7  Run the integration tests"
     Write-Host "  8  Call any number..."

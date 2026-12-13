@@ -338,12 +338,32 @@ class PjsuaCall(BaseCall):
                     aud.startTransmit(adm.getPlaybackDevMedia())
                     if not self.muted:
                         adm.getCaptureDevMedia().startTransmit(aud)
+                self._reconnect_media(aud)
                 self._set_media(True, remote_hold=mi.status == pj.PJSUA_CALL_MEDIA_REMOTE_HOLD)
             else:
                 self._set_media(False)
             return
         self._aud = None
         self._set_media(False)
+
+    def _reconnect_media(self, aud: Any) -> None:
+        """Reconnect the WAV player, recorder and tone generator to the call's audio port.
+
+        A re-INVITE that restarts the stream (hold/resume, a codec change, a PBX re-INVITE) gives
+        the call a new conference-bridge port, and its old connections are gone. Connecting a
+        pair that is already connected is harmless, so this runs on every media update.
+        """
+        for source, sink, what in (
+            (self._player, aud, "player"),
+            (aud, self._recorder, "recorder"),
+            (self._tone, aud, "tone generator"),
+        ):
+            if source is None or sink is None:
+                continue
+            try:
+                source.startTransmit(sink)
+            except Exception:
+                logger.exception("Call #%d: could not reconnect the %s", self.id, what)
 
     def _on_sdp_created(self, prm: Any) -> None:
         attrs = self.sdp_attributes()

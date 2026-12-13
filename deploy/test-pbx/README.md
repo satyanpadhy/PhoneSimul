@@ -12,7 +12,7 @@ Double-click **`PhoneSimul Test Menu.cmd`** in the PhoneSimul folder. It starts 
 | `2` | Call the IVR and press 1; you hear it on your speakers or headset |
 | `3` | 20-second echo test: speak and hear yourself |
 | `4` | Busy test |
-| `5` | Automated IVR scenario |
+| `5` | Automated scenarios in `scenarios\test-pbx`: IVR, echo audio and recording, hold |
 | `6` | 50-call load test |
 | `7` | Integration tests |
 | `8` | Call any number |
@@ -107,7 +107,7 @@ phonesimul -c configs\my_tls.yaml call 601 -d 6 --play-audio tone.wav --record e
 ```powershell
 phonesimul -c configs\test_pbx.yaml register
 phonesimul -c configs\test_pbx.yaml call 700 -d 20 --dtmf 1 --dtmf-delay 8    # hear the IVR
-phonesimul -c configs\test_pbx.yaml scenario scenarios\test_pbx_ivr.yaml
+phonesimul -c configs\test_pbx.yaml scenario scenarios\test-pbx      # IVR + echo/recording/hold scenarios
 phonesimul -c configs\test_pbx.yaml loadtest 800 -a 1001 --rate 10 --max-calls 100 --hold 5
 ```
 

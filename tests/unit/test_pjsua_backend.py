@@ -254,6 +254,39 @@ def test_media_ops(pj_app, tmp_path):
     call.wait_until_ended(5)
 
 
+def test_media_survives_stream_restart(pj_app, tmp_path):
+    """A re-INVITE that restarts the stream (hold/resume) gives the call a new conference port:
+    the WAV player, recorder and tone generator must be reconnected to it (found on Asterisk:
+    a looped WAV went silent after hold/resume)."""
+    import wave
+
+    app, pj = pj_app
+    wav = tmp_path / "p.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(b"\x00\x00" * 80)
+    call = app.make_call("2000")
+    assert call.wait_for_answer(5)
+    call.play_file(str(wav), loop=True)
+    call.start_recording(str(tmp_path / "r.wav"))
+    call.send_dtmf("5", "inband")
+
+    def restart_stream():
+        call._pj.audio = pj.AudioMedia(level=100)
+        call._pj.onCallMediaState(None)
+        return call._pj.audio
+
+    new_port = app.worker.call(restart_stream)
+    assert call._aud is new_port
+    assert new_port in call._player.sinks
+    assert call._recorder in new_port.sinks
+    assert new_port in call._tone.sinks
+    call.hangup()
+    call.wait_until_ended(5)
+
+
 def test_registration_backoff_and_lockout(fake_pj):
     from phonesimul.app import PhoneSimulApp
 
