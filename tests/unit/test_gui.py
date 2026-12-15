@@ -61,7 +61,9 @@ def test_outgoing_call_flow(window, qtbot):
     window.phone.number.setText("2000")
     window.phone._on_call_clicked()
     qtbot.waitUntil(lambda: window._current_call is not None and window._current_call.is_active, timeout=8000)
-    assert window.phone.controls.isVisible()
+    # The core marks the call active on its own thread; the GUI only shows the in-call
+    # controls once the queued CONFIRMED event is delivered, so wait for that too.
+    qtbot.waitUntil(window.phone.controls.isVisible, timeout=5000)
     window.phone.dtmf_pressed.emit("5")
     window.phone._on_call_clicked()  # End
     qtbot.waitUntil(lambda: window._current_call is None, timeout=5000)
