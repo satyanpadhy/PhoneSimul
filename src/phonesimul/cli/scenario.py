@@ -294,12 +294,28 @@ class MaxSetupAssertion(_Assertion):
     expected: float = Field(gt=0)
 
 
+class MinMosAssertion(_Assertion):
+    type: Literal["min_mos"]
+    expected: float = Field(ge=1, le=4.5)
+
+
+class MaxPacketLossAssertion(_Assertion):
+    type: Literal["max_packet_loss_pct"]
+    expected: float = Field(ge=0, le=100)
+
+
+class MaxJitterAssertion(_Assertion):
+    type: Literal["max_jitter_ms"]
+    expected: float = Field(ge=0)
+
+
 Assertion = Annotated[
     Union[
         CallConnectedAssertion, ResponseCodeAssertion, MinDurationAssertion,
         MaxDurationAssertion, NoErrorsAssertion, HeaderPresentAssertion,
         HeaderMatchesAssertion, BodyMatchesAssertion, MessageReceivedAssertion,
         DtmfReceivedAssertion, MaxPddAssertion, MaxSetupAssertion,
+        MinMosAssertion, MaxPacketLossAssertion, MaxJitterAssertion,
     ],
     Field(discriminator="type"),
 ]  # fmt: skip
@@ -753,6 +769,15 @@ class ScenarioRunner:
         if a.type == "max_setup_ms":
             setup = m.setup_ms
             return setup is not None and setup <= a.expected, f"setup {setup} ms"
+        if a.type in ("min_mos", "max_packet_loss_pct", "max_jitter_ms"):
+            q = call.sample_quality()
+            if q is None or q.mos is None:
+                return False, "no voice-quality data (no RTP received)"
+            if a.type == "min_mos":
+                return q.mos >= a.expected, f"MOS {q.mos} (loss {q.loss_pct}%, jitter {q.jitter_ms} ms)"
+            if a.type == "max_packet_loss_pct":
+                return q.loss_pct <= a.expected, f"loss {q.loss_pct}% ({q.packets_lost} packets)"
+            return q.jitter_ms <= a.expected, f"jitter {q.jitter_ms} ms (max {q.jitter_max_ms} ms)"
         msgs = call.find_messages(a.direction, a.method, a.status)
         where = f"{a.direction} {a.method or ''} {a.status or ''}".split()
         if not call.messages:

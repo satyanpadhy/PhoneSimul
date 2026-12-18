@@ -74,6 +74,9 @@ class CallRecord:
     pdd_ms: float | None = None
     setup_ms: float | None = None
     duration_s: float = 0.0
+    mos: float | None = None
+    loss_pct: float | None = None
+    jitter_ms: float | None = None
 
 
 def percentile(values: array | list[float], pct: float) -> float:
@@ -106,6 +109,9 @@ class LoadTestStats:
         self.pdd = array("d")
         self.setup = array("d")
         self.durations = array("d")
+        self.mos = array("d")
+        self.loss = array("d")
+        self.jitter = array("d")
         self.started = time.monotonic()
         self.started_wall = time.time()
         self.finished: float | None = None
@@ -145,6 +151,10 @@ class LoadTestStats:
                 if record.setup_ms is not None:
                     self.setup.append(record.setup_ms)
                 self.durations.append(record.duration_s)
+                if record.mos is not None:
+                    self.mos.append(record.mos)
+                    self.loss.append(record.loss_pct or 0.0)
+                    self.jitter.append(record.jitter_ms or 0.0)
             elif record.outcome == "timeout":
                 self.timeouts += 1
                 self.failure_reasons["setup timeout"] += 1
@@ -207,6 +217,10 @@ class LoadTestStats:
                 "avg_duration_s": round(sum(self.durations) / len(self.durations), 3)
                 if self.durations else 0.0,
                 "pdd_ms": dist(self.pdd),
+                "mos": dist(self.mos),
+                "packet_loss_pct": dist(self.loss),
+                "jitter_ms": dist(self.jitter),
+                "calls_with_quality": len(self.mos),
                 "setup_ms": dist(self.setup),
                 "status_codes": {str(k): v for k, v in sorted(self.status_codes.items())},
                 "error_breakdown": dict(self.failure_reasons.most_common()),
@@ -255,6 +269,10 @@ class LoadTestRunner:
             record.pdd_ms = m.pdd_ms
             record.setup_ms = m.setup_ms
             record.duration_s = round(m.duration, 3)
+            if call.quality is not None and call.quality.mos is not None:
+                record.mos = call.quality.mos
+                record.loss_pct = call.quality.loss_pct
+                record.jitter_ms = call.quality.jitter_ms
             if call.user_data.get("lt_timeout"):
                 record.outcome = "timeout"
             elif m.t_answered is not None:

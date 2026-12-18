@@ -134,6 +134,8 @@ Generates bulk calls. See [load_testing.md](load_testing.md). `TARGETS` are dial
 | `--progress-interval S` | 5 | Progress lines on stderr (0 = off) |
 | `--min-success-rate PCT` | | Exit 1 if the success rate is lower |
 | `--max-pdd-p95 MS` | | Exit 1 if p95 post-dial delay is higher |
+| `--min-mos MOS` | | Exit 1 if the average estimated MOS (1-4.5) is lower |
+| `--max-packet-loss PCT` | | Exit 1 if the average received packet loss is higher |
 | `--max-failure-rate PCT` | 0 (off) | Abort the run once failures exceed PCT (checked after 20 completed calls) |
 | `--trace / --no-trace` | off | Capture SIP messages (CPU cost at scale) |
 

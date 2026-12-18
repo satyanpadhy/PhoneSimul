@@ -402,6 +402,24 @@ class Call:
             media=[SimpleNamespace(type=PJMEDIA_TYPE_AUDIO, index=0, status=self.media_status)],
         )  # fmt: skip
 
+    # RTP/RTCP counters a test can overwrite: (rx pkts, tx pkts, lost, jitter mean/max us, rtt mean us)
+    stream_counters = (500, 500, 5, 2000, 6000, 40000)
+
+    def getStreamInfo(self, med_idx: int) -> Any:
+        _thread_check()
+        return SimpleNamespace(codecName="PCMU", codecClockRate=8000)
+
+    def getStreamStat(self, med_idx: int) -> Any:
+        _thread_check()
+        if self.state == PJSIP_INV_STATE_DISCONNECTED:
+            raise Error(70016, "getStreamStat", "Invalid operation (PJ_EINVALIDOP)")
+        rx, tx, lost, j_mean, j_max, rtt = self.stream_counters
+        return SimpleNamespace(rtcp=SimpleNamespace(
+            rxStat=SimpleNamespace(pkt=rx, loss=lost, jitterUsec=SimpleNamespace(mean=j_mean, max=j_max)),
+            txStat=SimpleNamespace(pkt=tx),
+            rttUsec=SimpleNamespace(mean=rtt, n=1 if rtt else 0),
+        ))  # fmt: skip
+
     def _set(self, state: int, code: int = 0, reason: str = "") -> None:
         self.state, self.code, self.reason = state, code or self.code, reason or self.reason
         self.onCallState(SimpleNamespace())

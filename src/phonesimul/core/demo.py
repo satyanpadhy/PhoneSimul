@@ -41,6 +41,7 @@ from phonesimul.core.errors import CallError
 from phonesimul.core.events import EventType
 from phonesimul.core.headers import apply_sdp_attributes
 from phonesimul.core.media import validate_wav
+from phonesimul.core.quality import QualityStats
 
 logger = logging.getLogger(__name__)
 
@@ -271,6 +272,8 @@ class DemoCall(BaseCall):
     def _finish(self, code: int, reason: str) -> None:
         if self.recording_path:
             self._do_stop_recording()
+        if self.metrics.t_answered is not None:
+            self._store_quality()
         self._update_state(CallState.DISCONNECTED, code, reason)
 
     def _do_hold(self) -> None:
@@ -352,6 +355,11 @@ class DemoCall(BaseCall):
                 w.writeframes(b"\x00\x00" * int(seconds * 8000))
         except OSError:
             logger.exception("Demo recording could not be written to %s", path)
+
+    def _do_sample_quality(self) -> QualityStats | None:
+        # Simulated: a clean network (no loss, 1.2 ms jitter, 20 ms RTT).
+        packets = max(1, int(self.metrics.duration * 50))
+        return QualityStats.from_counters("PCMU", packets, packets, 0, 1200.0, 2500.0, 20000.0)
 
     def _do_rx_level(self) -> int:
         start, end = self._speech

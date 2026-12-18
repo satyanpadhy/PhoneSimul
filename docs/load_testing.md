@@ -49,7 +49,7 @@ headers:
 phonesimul --demo loadtest --profile profiles/load_test.yaml --rate 20
 ```
 
-Allowed keys: `targets`, `rate`, `total`, `concurrency`, `duration`, `hold`, `hold_jitter`, `setup_timeout`, `ramp_up`, `account`, `headers`, `dtmf`, `play_audio`, `min_success_rate`, `max_pdd_p95`, `max_failure_rate`. Unknown keys are an error.
+Allowed keys: `targets`, `rate`, `total`, `concurrency`, `duration`, `hold`, `hold_jitter`, `setup_timeout`, `ramp_up`, `account`, `headers`, `dtmf`, `play_audio`, `min_success_rate`, `max_pdd_p95`, `min_mos`, `max_packet_loss`, `max_failure_rate`. Unknown keys are an error.
 
 ## Engine tuning applied automatically
 
@@ -87,6 +87,8 @@ Percentiles use linear interpolation over all samples.
 |---|---|
 | `--min-success-rate PCT` | success rate < PCT |
 | `--max-pdd-p95 MS` | p95 PDD > MS |
+| `--min-mos MOS` | average estimated MOS < MOS (fails if no call received RTP) |
+| `--max-packet-loss PCT` | average packet loss > PCT |
 | `--max-failure-rate PCT` | failures exceed PCT during the run (generation stops early) |
 
 Ctrl+C or SIGTERM stops generation, drains, writes the report and exits 130.

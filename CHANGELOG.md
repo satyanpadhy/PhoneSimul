@@ -14,6 +14,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Test PBX**: `install.sh` no longer prints a procps warning ("screen size is bogus") when run from `wsl.exe`.
 
 ### Added
+- **Voice-quality metrics**: every answered call now records received packet loss, jitter (mean/max), RTT (when RTCP measures it) and an estimated MOS (simplified ITU-T G.107 E-model, codec-aware), from PJSIP's RTP/RTCP stream statistics.
+  - `call.quality` / `call.sample_quality()` in the API, a `quality` object in `--json` output;
+  - load tests report MOS, loss and jitter distributions (text, JSON, CSV, per-call CSV) and gain `--min-mos` and `--max-packet-loss` CI thresholds (also in profiles);
+  - scenario assertions `min_mos`, `max_packet_loss_pct`, `max_jitter_ms`, with the example `scenarios/voice_quality.yaml`;
+  - the estimate comes from network impairments only, not a listening test. Demo mode reports a simulated clean network.
 - **Test PBX**:
   - TLS on port 5061 (TLS 1.2, self-signed certificate regenerated when the WSL address changes; `start-test-pbx.ps1` copies it to `configs/test_pbx_ca.pem`);
   - extension 1003, which requires SRTP (SDES);

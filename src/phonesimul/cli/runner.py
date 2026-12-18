@@ -426,6 +426,10 @@ def scenario(state: CliState, paths: tuple[str, ...], variables: tuple[str, ...]
 )
 @click.option("--min-success-rate", type=click.FloatRange(0, 100), help="Exit 1 if success % is lower.")
 @click.option("--max-pdd-p95", type=click.FloatRange(min=0), help="Exit 1 if p95 PDD (ms) is higher.")
+@click.option("--min-mos", type=click.FloatRange(1, 4.5),
+              help="Exit 1 if the average estimated MOS is lower (needs calls with audio).")  # fmt: skip
+@click.option("--max-packet-loss", type=click.FloatRange(0, 100),
+              help="Exit 1 if the average packet loss (%) is higher.")  # fmt: skip
 @click.option(
     "--max-failure-rate",
     type=click.FloatRange(0, 100),
@@ -438,7 +442,8 @@ def loadtest(state: CliState, targets: tuple[str, ...], rate: float, total: int,
              duration: float, hold: float, hold_jitter: float, setup_timeout: float, ramp_up: float,
              account: str | None, headers: tuple[str, ...], dtmf: str, play_audio: str | None,
              report_format: str, report_file: str | None, calls_csv: str | None, progress_interval: float,
-             min_success_rate: float | None, max_pdd_p95: float | None, max_failure_rate: float,
+             min_success_rate: float | None, max_pdd_p95: float | None, min_mos: float | None,
+             max_packet_loss: float | None, max_failure_rate: float,
              trace: bool, profile: str | None) -> None:  # fmt: skip
     """Generate bulk calls and report PDD, setup time, success rate and failures.
 
@@ -457,7 +462,8 @@ def loadtest(state: CliState, targets: tuple[str, ...], rate: float, total: int,
             fail(f"cannot read profile {profile}: {exc}", ExitCode.USAGE)
         known = {"targets", "rate", "total", "concurrency", "duration", "hold", "hold_jitter",
                  "setup_timeout", "ramp_up", "account", "headers", "dtmf", "play_audio",
-                 "min_success_rate", "max_pdd_p95", "max_failure_rate"}  # fmt: skip
+                 "min_success_rate", "max_pdd_p95", "min_mos", "max_packet_loss",
+                 "max_failure_rate"}  # fmt: skip
         unknown = set(data) - known
         if unknown:
             fail(f"{profile}: unknown keys {', '.join(sorted(unknown))}", ExitCode.USAGE)
@@ -483,6 +489,7 @@ def loadtest(state: CliState, targets: tuple[str, ...], rate: float, total: int,
             pick("play_audio"),
         )
         min_success_rate, max_pdd_p95 = pick("min_success_rate"), pick("max_pdd_p95")
+        min_mos, max_packet_loss = pick("min_mos"), pick("max_packet_loss")
         max_failure_rate = pick("max_failure_rate")
         headers = tuple(headers) or tuple(data.get("headers", ()))
     if not targets:
@@ -542,6 +549,16 @@ def loadtest(state: CliState, targets: tuple[str, ...], rate: float, total: int,
         failed_checks.append(f"success rate {d['success_rate_pct']}% < {min_success_rate}%")
     if max_pdd_p95 is not None and d["pdd_ms"]["p95"] > max_pdd_p95:
         failed_checks.append(f"p95 PDD {d['pdd_ms']['p95']} ms > {max_pdd_p95} ms")
+    if min_mos is not None or max_packet_loss is not None:
+        if not d["calls_with_quality"]:
+            failed_checks.append("no voice-quality data to check (no call received RTP)")
+        else:
+            if min_mos is not None and d["mos"]["avg"] < min_mos:
+                failed_checks.append(f"average MOS {d['mos']['avg']} < {min_mos}")
+            if max_packet_loss is not None and d["packet_loss_pct"]["avg"] > max_packet_loss:
+                failed_checks.append(
+                    f"average packet loss {d['packet_loss_pct']['avg']}% > {max_packet_loss}%"
+                )
     if stats.aborted and stats.aborted != "interrupted":
         failed_checks.append(f"aborted: {stats.aborted}")
     for check in failed_checks:

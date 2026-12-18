@@ -14,6 +14,7 @@ from phonesimul.core.call_base import BaseCall, CallDirection, CallState
 from phonesimul.core.errors import CallError, MediaError, describe_pj_error
 from phonesimul.core.events import EventType
 from phonesimul.core.headers import apply_sdp_attributes
+from phonesimul.core.quality import QualityStats
 
 if TYPE_CHECKING:
     from phonesimul.core.account import PjsuaAccount
@@ -153,6 +154,7 @@ class PjsuaCall(BaseCall):
         prm = pj.CallOpParam()
         prm.statusCode = code
         if self.state == CallState.CONFIRMED:
+            self._store_quality()  # last chance: the stream stats go away with the media
             prm.txOption = self._tx("BYE")
         elif self.direction == CallDirection.INCOMING:
             prm.txOption = self._tx("RESPONSE")
@@ -289,6 +291,17 @@ class PjsuaCall(BaseCall):
                 pass
             self._recorder = None  # the destructor finalises the WAV header
 
+    def _do_sample_quality(self) -> QualityStats | None:
+        pjc = self._pj
+        if pjc is None:
+            return None
+        codec = ""
+        try:
+            codec = str(pjc.getStreamInfo(0).codecName)
+        except Exception:
+            pass
+        return QualityStats.from_stream_stat(pjc.getStreamStat(0), codec)
+
     def _do_rx_level(self) -> int:
         aud = self._aud
         if aud is None:
@@ -316,6 +329,8 @@ class PjsuaCall(BaseCall):
             self.remote_uri = ci.remoteUri
         state = _state_map().get(ci.state, CallState.NULL)
         if state == CallState.DISCONNECTED:
+            if self.metrics.t_answered is not None:
+                self._store_quality()  # remote BYE: sample before the media is released
             self._release_media()
         self._update_state(state, int(ci.lastStatusCode), str(ci.lastReason))
         if state == CallState.DISCONNECTED:

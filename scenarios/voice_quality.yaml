@@ -1,0 +1,31 @@
+# Voice-quality check: call, talk 8 s, then assert on the received stream's estimated MOS,
+# packet loss and jitter (from the RTP/RTCP statistics).
+#   phonesimul --demo scenario scenarios/voice_quality.yaml
+#   phonesimul -c my.yaml scenario scenarios/voice_quality.yaml --var HOST=pbx.example.com --var EXT=601
+# Use an echo or media-playing destination: the far end must send RTP back for there to be data.
+name: "Voice quality"
+description: "Call, talk 8 seconds, require MOS >= 4.0, loss <= 1 %, jitter <= 30 ms"
+tags: [quality]
+vars:
+  HOST: demo.phonesimul
+  EXT: "2000"
+
+steps:
+  - action: call
+    target: "sip:${EXT}@${HOST}"
+    timeout: 30
+
+  - action: wait
+    duration: 8
+
+  - action: hangup
+
+assertions:
+  - type: call_connected
+  - type: min_mos
+    expected: 4.0
+  - type: max_packet_loss_pct
+    expected: 1
+  - type: max_jitter_ms
+    expected: 30
+  - type: no_errors

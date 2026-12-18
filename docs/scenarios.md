@@ -98,6 +98,9 @@ Every assertion has `call` (default `main`). `no_errors` ignores it.
 | `dtmf_received` | `expected` | The received DTMF contains `expected` |
 | `max_pdd_ms` | `expected` | Post-dial delay (INVITE to first 18x) is at most `expected` |
 | `max_setup_ms` | `expected` | INVITE to answer is at most `expected` |
+| `min_mos` | `expected` (1-4.5) | Estimated MOS of the received audio is at least `expected` (fails if no RTP was received) |
+| `max_packet_loss_pct` | `expected` | Received packet loss (%) is at most `expected` |
+| `max_jitter_ms` | `expected` | Mean received jitter (ms) is at most `expected` |
 | `message_received` | `direction` (`recv`), `method`, `status`, `expected` (true) | A matching SIP message was (or was not) seen |
 | `header_present` | `header`, `direction` (`recv`), `method`, `status`, `expected` (true) | A matching message carries the header |
 | `header_matches` | `header`, `pattern` (regex), `direction`, `method`, `status` | A matching message has a header value matching the regex |

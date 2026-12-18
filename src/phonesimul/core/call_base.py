@@ -25,6 +25,7 @@ from phonesimul.core.config import AccountConfig, AppConfig, HeaderRule, SdpAttr
 from phonesimul.core.errors import CallError
 from phonesimul.core.events import EventBus, EventType
 from phonesimul.core.headers import HeaderInjector, HeaderInput, to_rules
+from phonesimul.core.quality import QualityStats
 from phonesimul.core.sip_message import MessageCapture, SipMessage
 
 if TYPE_CHECKING:
@@ -203,6 +204,7 @@ class BaseCall:
         self.playing = ""
         self.index = 0  # position in a load test / batch (template ${CALL_INDEX})
         self.metrics = CallMetrics()
+        self.quality: QualityStats | None = None  # last RTP/RTCP sample (loss, jitter, RTT, MOS)
         self.messages: deque[SipMessage] = deque(maxlen=500)
         self.user_data: dict[str, Any] = {}
         self._dtmf: list[str] = []
@@ -272,6 +274,7 @@ class BaseCall:
             "setup_ms": m.setup_ms,
             "duration_s": round(m.duration, 3),
             "dtmf_received": self.dtmf_received,
+            "quality": self.quality.to_dict() if self.quality else None,
         }
 
     def __repr__(self) -> str:
@@ -444,6 +447,24 @@ class BaseCall:
             return int(self.services.worker.call(self._do_rx_level, timeout=2.0))
         except Exception:
             return 0
+
+    def sample_quality(self) -> QualityStats | None:
+        """Read the call's RTP/RTCP statistics now (loss, jitter, RTT, estimated MOS).
+
+        Returns the last good sample once media has stopped; None if no audio was received.
+        """
+        if not self._ended and self.is_active:
+            self._run(self._store_quality, "read quality")
+        return self.quality
+
+    def _store_quality(self) -> None:
+        """Worker thread: refresh `self.quality` (keeps the previous sample if none is readable)."""
+        try:
+            q = self._do_sample_quality()
+        except Exception:
+            return
+        if q is not None and q.packets_rx + q.packets_tx > 0:
+            self.quality = q
 
     def _require_active(self, what: str) -> None:
         if self.state != CallState.CONFIRMED:
@@ -672,6 +693,9 @@ class BaseCall:
 
     def _do_stop_recording(self) -> None:
         raise NotImplementedError
+
+    def _do_sample_quality(self) -> QualityStats | None:
+        return None
 
     def _do_rx_level(self) -> int:
         return 0

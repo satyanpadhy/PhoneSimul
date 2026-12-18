@@ -42,7 +42,7 @@ def format_loadtest(stats: LoadTestStats | dict[str, Any], fmt: str = "text") ->
         return json.dumps(d, indent=2) + "\n"
     if fmt == "csv":
         flat = {k: v for k, v in d.items() if not isinstance(v, dict)}
-        for key in ("pdd_ms", "setup_ms"):
+        for key in ("pdd_ms", "setup_ms", "mos", "packet_loss_pct", "jitter_ms"):
             for stat, value in d[key].items():
                 flat[f"{key}_{stat}"] = value
         flat["status_codes"] = json.dumps(d["status_codes"])
@@ -73,6 +73,14 @@ def format_loadtest(stats: LoadTestStats | dict[str, Any], fmt: str = "text") ->
         f"p99 {setup['p99']}  max {setup['max']}",
         f"  Avg duration       : {d['avg_duration_s']}s",
     ]
+    if d["calls_with_quality"]:
+        mos, loss, jit = d["mos"], d["packet_loss_pct"], d["jitter_ms"]
+        lines += [
+            f"  MOS (estimated)    : avg {mos['avg']}  min {mos['min']}  p50 {mos['p50']}  "
+            f"({d['calls_with_quality']} calls)",
+            f"  Packet loss %      : avg {loss['avg']}  p95 {loss['p95']}  max {loss['max']}",
+            f"  Jitter ms          : avg {jit['avg']}  p95 {jit['p95']}  max {jit['max']}",
+        ]
     if d["status_codes"]:
         lines.append("  Final responses    : " + ", ".join(f"{k}x{v}" for k, v in d["status_codes"].items()))
     if d["error_breakdown"]:
@@ -94,7 +102,7 @@ def format_progress(stats: LoadTestStats) -> str:
 def calls_csv(stats: LoadTestStats) -> str:
     out = io.StringIO()
     fields = ["index", "target", "started_at", "outcome", "status_code", "reason",
-              "pdd_ms", "setup_ms", "duration_s"]  # fmt: skip
+              "pdd_ms", "setup_ms", "duration_s", "mos", "loss_pct", "jitter_ms"]  # fmt: skip
     writer = csv.DictWriter(out, fieldnames=fields)
     writer.writeheader()
     for record in sorted(stats.records, key=lambda r: r.index):
