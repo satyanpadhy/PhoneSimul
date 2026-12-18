@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
@@ -18,6 +20,9 @@ from PySide6.QtWidgets import (
 )
 
 from phonesimul.gui.style import set_style_state
+
+if TYPE_CHECKING:
+    from phonesimul.core.quality import QualityStats
 
 _KEYS = "123456789*0#"
 _NUMBER_PX = (22, 14)  # number font size: default, smallest when shrinking to fit
@@ -68,6 +73,12 @@ class PhoneView(QWidget):
         self.status.setAccessibleName("Call status")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+
+        # Live voice quality (MOS, loss, jitter) while a call is up; keeps its space when empty
+        self.quality = QLabel(objectName="quality", alignment=Qt.AlignmentFlag.AlignCenter)
+        self.quality.setAccessibleName("Voice quality")
+        self.quality.setToolTip("Estimated MOS, packet loss and jitter of the audio received from the far end")
+        layout.addWidget(self.quality)
 
         # Incoming call banner
         self.incoming = QWidget(objectName="incoming")
@@ -194,6 +205,13 @@ class PhoneView(QWidget):
         elif state_text in _PROGRESS_TEXT and not self._ringing_in:
             self.status.setText(_PROGRESS_TEXT[state_text])
 
+    def set_quality(self, q: QualityStats | None) -> None:
+        """Show the received-audio quality, or clear it when there is none."""
+        if q is None or q.mos is None:
+            self.quality.clear()
+            return
+        self.quality.setText(f"MOS {q.mos:.1f}  ·  loss {q.loss_pct:g}%  ·  jitter {q.jitter_ms:g} ms")
+
     def set_recording(self, on: bool) -> None:
         self.record_btn.blockSignals(True)
         self.record_btn.setChecked(on)
@@ -208,6 +226,7 @@ class PhoneView(QWidget):
         set_style_state(self.call_btn, "end" if in_call else "")
         if not in_call:
             self._timer.stop()
+            self.quality.clear()
             self.controls.hide()
             for btn in (self.hold_btn, self.mute_btn, self.record_btn):
                 btn.blockSignals(True)

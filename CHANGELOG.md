@@ -18,6 +18,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   - `call.quality` / `call.sample_quality()` in the API, a `quality` object in `--json` output;
   - load tests report MOS, loss and jitter distributions (text, JSON, CSV, per-call CSV) and gain `--min-mos` and `--max-packet-loss` CI thresholds (also in profiles);
   - scenario assertions `min_mos`, `max_packet_loss_pct`, `max_jitter_ms`, with the example `scenarios/voice_quality.yaml`;
+  - the GUI shows a live line under the call timer (`MOS 4.4 · loss 0% · jitter 1.2 ms`), refreshed every 3 s;
   - the estimate comes from network impairments only, not a listening test. Demo mode reports a simulated clean network.
 - **Test PBX**:
   - TLS on port 5061 (TLS 1.2, self-signed certificate regenerated when the WSL address changes; `start-test-pbx.ps1` copies it to `configs/test_pbx_ca.pem`);

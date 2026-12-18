@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -52,6 +52,8 @@ from phonesimul.gui.style import load_stylesheet, set_style_state
 
 logger = logging.getLogger(__name__)
 
+_QUALITY_POLL_MS = 3000
+
 # docs/ next to the package in a source checkout or an unpacked release
 DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
 
@@ -68,6 +70,7 @@ class MainWindow(QMainWindow):
         self.app = app_controller
         self._config_path = config_path
         self._current_call: BaseCall | None = None
+        self._quality_timer = QTimer(self, interval=_QUALITY_POLL_MS, timeout=self._poll_quality)
         self._registration: dict[str, tuple[bool, str]] = {}  # account id -> (ok, "code reason")
 
         self.setWindowTitle("PhoneSimul — Demo" if self.app.demo else "PhoneSimul")
@@ -376,6 +379,17 @@ class MainWindow(QMainWindow):
         self.activateWindow()
         QApplication.beep()
 
+    def _poll_quality(self) -> None:
+        """Refresh the live voice-quality line (a quick read of PJSIP's RTCP counters)."""
+        call = self._current_call
+        if call is None or not call.is_active or call.metrics.t_answered is None:
+            self.phone.set_quality(None)
+            return
+        try:
+            self.phone.set_quality(call.sample_quality())
+        except PhoneSimulError:
+            pass
+
     def _on_call_state(self, data: dict) -> None:
         call: BaseCall | None = data.get("call")
         if call is not None and call is not self._current_call:
@@ -384,6 +398,10 @@ class MainWindow(QMainWindow):
         state_text = data.get("state_text", "")
         reason = data.get("last_reason", "")
         self.phone.set_call_state(state_text, reason)
+        if state_text == "CONFIRMED":
+            self._quality_timer.start()
+        elif state_text == "DISCONNECTED":
+            self._quality_timer.stop()
         if state_text == "DISCONNECTED":
             if call is not None:
                 answered = call.metrics.t_answered is not None

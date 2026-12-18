@@ -71,6 +71,19 @@ def test_outgoing_call_flow(window, qtbot):
     assert "INVITE" in window.sip_trace.text()
 
 
+def test_live_voice_quality_shown_during_call(window, qtbot):
+    window._quality_timer.setInterval(100)
+    window.phone.number.setText("2000")
+    window.phone._on_call_clicked()
+    qtbot.waitUntil(window.phone.controls.isVisible, timeout=8000)
+    qtbot.waitUntil(lambda: window.phone.quality.text().startswith("MOS "), timeout=5000)
+    assert "loss 0%" in window.phone.quality.text() and "jitter" in window.phone.quality.text()
+    window.phone._on_call_clicked()  # End
+    qtbot.waitUntil(lambda: window._current_call is None, timeout=5000)
+    assert window.phone.quality.text() == ""
+    assert not window._quality_timer.isActive()
+
+
 def test_incoming_answer_and_waiting_call_rejected(window, qtbot):
     window._simulate_incoming()
     qtbot.waitUntil(lambda: window.phone.incoming.isVisible(), timeout=3000)

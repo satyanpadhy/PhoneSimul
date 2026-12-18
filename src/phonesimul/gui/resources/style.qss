@@ -49,6 +49,7 @@ QLineEdit#number {
     padding: 24px 0 0 0;
 }
 #status { color: #8a8f98; min-height: 18px; }
+#quality { color: #8a8f98; min-height: 16px; font-size: 12px; }
 
 QPushButton#key {
     background: #1f2023;
