@@ -7,8 +7,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -e ".[dev]"
       - run: ruff check src tests
@@ -25,8 +25,8 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "${{ matrix.python }}" }
       - name: Qt system libraries
         if: runner.os == 'Linux'
@@ -38,11 +38,12 @@ jobs:
         run: phonesimul --demo -q scenario scenarios/ --report-format junit --report-file results/junit.xml
       - name: Demo-mode load test smoke test
         run: phonesimul --demo -q loadtest --profile profiles/load_test.yaml --rate 20 --max-calls 100 --hold 1 --min-success-rate 100 --report-format json --report-file results/loadtest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-${{ matrix.os }}-${{ matrix.python }}
           path: results/
+          if-no-files-found: ignore  # nothing to upload when an earlier step failed first
 
   pjsip:
     # Builds the real SIP stack and runs the PJSIP-backed tests. Integration tests against a
@@ -55,12 +56,12 @@ jobs:
       PHONESIMUL_IT_BUSY: ${{ vars.PHONESIMUL_IT_BUSY }}
       PHONESIMUL_PASSWORD: ${{ secrets.PHONESIMUL_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       # Qt libraries: the dev extra installs pytest-qt, which loads PySide6 at pytest start-up
       - run: sudo apt-get update && sudo apt-get install -y build-essential swig libssl-dev libegl1 libxkbcommon0 libgl1
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: /tmp/pjproject-2.15.1
           key: pjsip-2.15.1-${{ hashFiles('scripts/config_site.h') }}
