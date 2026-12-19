@@ -42,6 +42,7 @@ The GUI saves account changes back to the file it loaded, or to `~/.phonesimul/c
 | `invite_body` | map or null | `null` | Extra INVITE body part (multipart/mixed) |
 | `accounts` | list | `[]` | SIP identities |
 | `plugins` | map | see below | Plugin discovery |
+| `speech` | map | see below | Offline speech recognition for IVR checks |
 
 ### engine
 
@@ -175,6 +176,12 @@ A list of listening sockets. If empty, one UDP transport on any free port is cre
 | `entry_points` | `true` | Load installed `phonesimul.plugins` entry points |
 | `allow` | `[]` | Only load these plugin names (empty = all found) |
 | `settings` | `{}` | Per-plugin settings: `settings: {auto_dtmf: {digits: "1#"}}` |
+
+### speech
+
+| Field | Default | Meaning |
+|---|---|---|
+| `model_path` | `""` | Folder of a Vosk model. Empty = `$PHONESIMUL_SPEECH_MODEL`, then `~/.phonesimul/models/vosk-model-small-en-us-0.15` (see [IVR testing](ivr_testing.md#checking-what-the-ivr-says)) |
 
 ## Secrets
 

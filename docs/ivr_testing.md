@@ -85,6 +85,43 @@ ffmpeg -i input.mp3 -ac 1 -ar 8000 -acodec pcm_s16le prompt.wav
 
 Recordings stop automatically when the call ends. `listen --record-dir DIR` records every incoming call.
 
+## Checking what the IVR says
+
+Waiting for audio tells you *that* a prompt played, not *which* prompt. Speech recognition reads the words, so a scenario can fail when the wrong prompt (or a re-recorded one with different wording) plays.
+
+It runs **offline** with [Vosk](https://alphacephei.com/vosk/): the call audio never leaves the machine, and nothing is uploaded. Set it up once:
+
+```bash
+pip install "phonesimul[speech]"
+phonesimul speech download-model     # about 50 MB, English, saved in ~/.phonesimul/models
+phonesimul speech status             # confirms Vosk and the model are found
+```
+
+Use a model you already have by setting `speech.model_path` in the config, or the `PHONESIMUL_SPEECH_MODEL` environment variable.
+
+```yaml
+- action: record_start
+  file: "recordings/menu-${RUN_ID}.wav"
+  transcribe: true                  # the text is also saved as menu-<id>.txt
+- action: wait_for_silence
+  min_duration: 1.5
+- action: record_stop               # transcription happens here (about 1 s per 10 s of audio)
+- action: expect_speech
+  phrase: "press 1 for sales"
+  match: fuzzy                      # contains (default) | exact | fuzzy
+  threshold: 0.8
+```
+
+- Both sides are normalised before comparing: case and punctuation are ignored and digits are spelled out, so `press 1` matches what the recogniser writes, `press one`.
+- `contains` needs the phrase as whole words. `fuzzy` accepts the best-matching stretch of the transcript scoring at least `threshold` (0 to 1), which absorbs a misheard word.
+- The `speech_contains` assertion checks every transcript of a call at the end of the run. The transcripts are also in the JSON report (`transcripts`).
+- A missing Vosk or model fails the `record_start` step straight away, before the call has gone on for minutes.
+- Recognition is tuned for clear, scripted prompts. Noisy lines, accents and unusual product names lower accuracy: prefer `fuzzy` and short, distinctive phrases.
+- Transcripts of real customer IVR audio can be confidential. They are written next to your recordings, so keep that folder out of version control.
+- The packaged `.exe` does not include Vosk. Use a pip install for speech checks.
+
+`scenarios/test-pbx/ivr_speech.yaml` is a complete example against the local test PBX.
+
 ## Complete example
 
 ```yaml

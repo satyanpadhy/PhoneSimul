@@ -701,6 +701,46 @@ def devices(state: CliState) -> None:
         app.shutdown()
 
 
+@cli.group("speech")
+def speech_group() -> None:
+    """Offline speech recognition for IVR prompt checks (needs phonesimul[speech])."""
+
+
+@speech_group.command("status")
+@click.pass_obj
+def speech_status(state: CliState) -> None:
+    """Show whether Vosk and a speech model are available (exit 1 if not)."""
+    from phonesimul.core import speech
+
+    configured = ""
+    target = find_config_path(state.config_path)
+    if target is not None:
+        try:
+            configured = load_config(target).speech.model_path
+        except ConfigError:
+            pass
+    problem = speech.availability(configured)
+    model = speech.resolve_model_path(configured)
+    click.echo(f"model: {model or 'not found'}")
+    if problem:
+        fail(problem)
+    click.echo("OK  speech recognition is available (audio stays on this machine)")
+
+
+@speech_group.command("download-model")
+def speech_download_model() -> None:
+    """Download the small English Vosk model (about 50 MB) to ~/.phonesimul/models."""
+    from phonesimul.core import speech
+    from phonesimul.core.errors import SpeechError
+
+    click.echo(f"Downloading {speech.MODEL_URL} (only the model is fetched; no audio is sent)")
+    try:
+        path = speech.download_model()
+    except SpeechError as exc:
+        fail(str(exc))
+    click.echo(f"OK  model at {path}")
+
+
 @cli.group("config")
 def config_group() -> None:
     """Validate, show or create configuration files."""

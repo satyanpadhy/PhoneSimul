@@ -39,6 +39,7 @@ Changelog = "https://github.com/satyanpadhy/PhoneSimul/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 gui = ["PySide6>=6.6"]
 keyring = ["keyring>=24"]
+speech = ["vosk>=0.3.45"]  # offline speech-to-text; the model is fetched by `phonesimul speech download-model`
 dev = [
     "pytest>=7.0",
     "pytest-qt>=4.0",

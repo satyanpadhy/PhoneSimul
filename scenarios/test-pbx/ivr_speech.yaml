@@ -1,0 +1,32 @@
+# Speech check against the local test PBX (deploy/test-pbx): extension 700 plays a spoken menu.
+# The scenario records it, transcribes it offline with Vosk, and checks the words, then presses 1
+# and checks the confirmation. Needs the speech extra and model:
+#   pip install ".[speech]" ; phonesimul speech download-model
+#   . .\deploy\test-pbx\start-test-pbx.ps1
+#   phonesimul -c configs/test_pbx.yaml scenario scenarios/test-pbx/ivr_speech.yaml
+# The menu is Asterisk's stock recording, so matching is fuzzy (the recogniser mishears a word or two).
+# Kept out of the top scenarios/ folder: it needs the real test PBX and a speech model.
+name: "Test PBX IVR: speech check"
+description: "Transcribe the menu prompt, press 1, transcribe the confirmation"
+tags: [test-pbx, ivr, speech]
+vars:
+  IVR: "700"
+
+steps:
+  - {action: call, target: "${IVR}", timeout: 15}
+  - {action: record_start, file: "recordings/ivr-menu-${RUN_ID}.wav", transcribe: true}
+  - {action: wait_for_audio, timeout: 10}
+  - {action: wait, duration: 8}
+  - {action: record_stop}
+  - {action: expect_speech, phrase: "voice over IP capabilities", match: fuzzy, threshold: 0.8}
+  - {action: expect_speech, phrase: "technical information", match: fuzzy, threshold: 0.8}
+  - {action: send_dtmf, digits: "1"}
+  - {action: record_start, file: "recordings/ivr-answer-${RUN_ID}.wav", transcribe: true}
+  - {action: wait, duration: 4}
+  - {action: record_stop}
+  - {action: expect_speech, phrase: "you entered one", match: fuzzy, threshold: 0.7}
+  - {action: wait_for_hangup, timeout: 10}
+
+assertions:
+  - {type: call_connected}
+  - {type: no_errors}

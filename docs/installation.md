@@ -15,6 +15,7 @@ pip install .                      # from a source checkout
 | (none) | PyYAML, Click, Pydantic | Headless CLI: servers, containers, CI |
 | `gui` | PySide6 | The desktop softphone |
 | `keyring` | keyring | Storing account passwords in the OS keyring |
+| `speech` | vosk | Offline speech recognition for checking IVR prompts (see [IVR testing](ivr_testing.md#checking-what-the-ivr-says)) |
 | `dev` | pytest, pytest-qt, ruff, mypy, pre-commit | Development |
 | `all` | gui + keyring | Desktop users |
 

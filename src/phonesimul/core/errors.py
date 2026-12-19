@@ -36,6 +36,10 @@ class MediaError(PhoneSimulError):
     """A media operation failed (missing/unsupported WAV file, no active audio, ...)."""
 
 
+class SpeechError(PhoneSimulError):
+    """Speech recognition is unavailable (Vosk or its model missing) or failed."""
+
+
 class HeaderError(PhoneSimulError, ValueError):
     """A custom header name or value is invalid."""
 

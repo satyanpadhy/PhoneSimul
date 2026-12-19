@@ -75,8 +75,9 @@ steps:
 | `wait_for_dtmf` | `digits` (null), `count` (1), `timeout` (10) | Wait until `digits` appear in received DTMF, or `count` digits arrive |
 | `play_audio` | `file` (required), `wait` (false), `loop` (false), `timeout` (300) | Inject a WAV into the call; `wait: true` blocks until it ends |
 | `stop_audio` | | Stop playback |
-| `record_start` | `file` (required, `.wav`, templated), `both_directions` (false) | Record the far end (or both directions) |
+| `record_start` | `file` (required, `.wav`, templated), `both_directions` (false), `transcribe` (false) | Record the far end (or both directions). `transcribe: true` turns the recording into text at `record_stop` (needs [speech recognition](ivr_testing.md#checking-what-the-ivr-says)) |
 | `record_stop` | | Stop recording and finalize the file |
+| `expect_speech` | `phrase` (required, templated), `match` (`contains`; or `exact`, `fuzzy`), `threshold` (0.8, fuzzy only), `required` (true) | Check the transcript of the last transcribed recording. `required: false` turns a miss into a note |
 | `hold` / `unhold` | | re-INVITE sendonly / sendrecv |
 | `transfer` | `target` or `to_call` (exactly one), `wait` (true), `timeout` (15) | Blind (`target`) or attended (`to_call` = label of another active call). `wait` waits for our leg to end |
 | `hangup` | `code` (0), `timeout` (5) | Hang up and wait for the call to end |
@@ -101,6 +102,7 @@ Every assertion has `call` (default `main`). `no_errors` ignores it.
 | `min_mos` | `expected` (1-4.5) | Estimated MOS of the received audio is at least `expected` (fails if no RTP was received) |
 | `max_packet_loss_pct` | `expected` | Received packet loss (%) is at most `expected` |
 | `max_jitter_ms` | `expected` | Mean received jitter (ms) is at most `expected` |
+| `speech_contains` | `phrase`, `match`, `threshold` | The phrase was heard in at least one transcribed recording of the call |
 | `message_received` | `direction` (`recv`), `method`, `status`, `expected` (true) | A matching SIP message was (or was not) seen |
 | `header_present` | `header`, `direction` (`recv`), `method`, `status`, `expected` (true) | A matching message carries the header |
 | `header_matches` | `header`, `pattern` (regex), `direction`, `method`, `status` | A matching message has a header value matching the regex |

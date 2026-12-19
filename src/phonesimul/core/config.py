@@ -444,6 +444,14 @@ class PluginsConfig(_Model):
     settings: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
+class SpeechConfig(_Model):
+    """Offline speech recognition for IVR prompt assertions (needs `phonesimul[speech]`)."""
+
+    model_path: str = Field(
+        default="", description="Vosk model folder; empty = $PHONESIMUL_SPEECH_MODEL or ~/.phonesimul/models"
+    )
+
+
 class AppConfig(_Model):
     """Top-level application configuration."""
 
@@ -459,6 +467,7 @@ class AppConfig(_Model):
     invite_body: MessageBodyConfig | None = None
     accounts: list[AccountConfig] = Field(default_factory=list)
     plugins: PluginsConfig = Field(default_factory=PluginsConfig)
+    speech: SpeechConfig = Field(default_factory=SpeechConfig)
 
     @field_validator("config_version")
     @classmethod

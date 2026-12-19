@@ -14,6 +14,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Test PBX**: `install.sh` no longer prints a procps warning ("screen size is bogus") when run from `wsl.exe`.
 
 ### Added
+- **IVR speech recognition** (offline, optional): scenarios can check what the IVR actually says.
+  - `record_start` gains `transcribe: true`; `record_stop` then transcribes the recording with [Vosk](https://alphacephei.com/vosk/) and saves the text next to the WAV;
+  - new step `expect_speech` (`contains`, `exact` or `fuzzy` matching, numbers spelled out so `press 1` matches `press one`) and assertion `speech_contains`; transcripts appear in the JSON report;
+  - `pip install "phonesimul[speech]"`, then `phonesimul speech download-model` (about 50 MB, English) and `phonesimul speech status`; `speech.model_path` in the config or `PHONESIMUL_SPEECH_MODEL` selects another model;
+  - audio never leaves the machine. The packaged `.exe` does not bundle Vosk;
+  - example: `scenarios/test-pbx/ivr_speech.yaml`.
 - **Voice-quality metrics**: every answered call now records received packet loss, jitter (mean/max), RTT (when RTCP measures it) and an estimated MOS (simplified ITU-T G.107 E-model, codec-aware), from PJSIP's RTP/RTCP stream statistics.
   - `call.quality` / `call.sample_quality()` in the API, a `quality` object in `--json` output;
   - load tests report MOS, loss and jitter distributions (text, JSON, CSV, per-call CSV) and gain `--min-mos` and `--max-packet-loss` CI thresholds (also in profiles);

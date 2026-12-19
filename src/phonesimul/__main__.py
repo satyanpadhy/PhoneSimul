@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 
 CLI_COMMANDS = {
-    "call", "scenario", "loadtest", "listen", "register", "devices", "config", "version",
+    "call", "scenario", "loadtest", "listen", "register", "devices", "config", "speech", "version",
     "--help", "-h", "--version",
 }  # fmt: skip
 

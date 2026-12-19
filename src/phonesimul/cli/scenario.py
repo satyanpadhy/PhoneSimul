@@ -38,6 +38,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from phonesimul.app import PhoneSimulApp
+from phonesimul.core import speech
 from phonesimul.core.call_base import BaseCall, CallState
 from phonesimul.core.config import (
     AppConfig,
@@ -160,10 +161,23 @@ class RecordStartStep(_Step):
     action: Literal["record_start"]
     file: str
     both_directions: bool = False
+    transcribe: bool = Field(
+        default=False, description="Transcribe the recording at record_stop (needs phonesimul[speech])"
+    )
 
 
 class RecordStopStep(_Step):
     action: Literal["record_stop"]
+
+
+class ExpectSpeechStep(_Step):
+    """Check the transcript of the last transcribed recording of this call."""
+
+    action: Literal["expect_speech"]
+    phrase: str
+    match: Literal["exact", "contains", "fuzzy"] = "contains"
+    threshold: float = Field(default=0.8, gt=0, le=1)
+    required: bool = Field(default=True, description="false: a missing phrase is a note, not a failure")
 
 
 class HoldStep(_Step):
@@ -309,13 +323,22 @@ class MaxJitterAssertion(_Assertion):
     expected: float = Field(ge=0)
 
 
+class SpeechContainsAssertion(_Assertion):
+    """The phrase occurs in the transcripts of this call's recordings (any of them)."""
+
+    type: Literal["speech_contains"]
+    phrase: str
+    match: Literal["exact", "contains", "fuzzy"] = "contains"
+    threshold: float = Field(default=0.8, gt=0, le=1)
+
+
 Assertion = Annotated[
     Union[
         CallConnectedAssertion, ResponseCodeAssertion, MinDurationAssertion,
         MaxDurationAssertion, NoErrorsAssertion, HeaderPresentAssertion,
         HeaderMatchesAssertion, BodyMatchesAssertion, MessageReceivedAssertion,
         DtmfReceivedAssertion, MaxPddAssertion, MaxSetupAssertion,
-        MinMosAssertion, MaxPacketLossAssertion, MaxJitterAssertion,
+        MinMosAssertion, MaxPacketLossAssertion, MaxJitterAssertion, SpeechContainsAssertion,
     ],
     Field(discriminator="type"),
 ]  # fmt: skip
@@ -330,8 +353,8 @@ Step = Annotated[
     Union[
         CallStep, WaitForIncomingStep, AnswerStep, RejectStep, WaitStep, WaitForAudioStep,
         WaitForSilenceStep, SendDtmfStep, WaitForDtmfStep, PlayAudioStep, StopAudioStep,
-        RecordStartStep, RecordStopStep, HoldStep, UnholdStep, TransferStep, HangupStep,
-        WaitForStateStep, WaitForHangupStep, LogStep, AssertStep,
+        RecordStartStep, RecordStopStep, ExpectSpeechStep, HoldStep, UnholdStep, TransferStep,
+        HangupStep, WaitForStateStep, WaitForHangupStep, LogStep, AssertStep,
     ],
     Field(discriminator="action"),
 ]  # fmt: skip
@@ -428,6 +451,7 @@ class ScenarioResult:
     assertions: list[AssertionResult] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     calls: dict[str, dict[str, Any]] = field(default_factory=dict)
+    transcripts: dict[str, list[str]] = field(default_factory=dict)
     error: str = ""  # setup failure (config, engine)
 
     @property
@@ -464,6 +488,8 @@ class ScenarioRunner:
         self.errors: list[str] = []
         self._incoming: queue.Queue[BaseCall] = queue.Queue()
         self._deadline = 0.0
+        self._transcribing: set[str] = set()  # call labels whose recording is transcribed
+        self.transcripts: dict[str, list[str]] = {}
 
     # ── helpers ─────────────────────────────────────────────────
 
@@ -539,6 +565,7 @@ class ScenarioRunner:
                 u()
         result.errors = list(self.errors)
         result.calls = {label: c.to_dict() for label, c in self.calls.items()}
+        result.transcripts = {k: list(v) for k, v in self.transcripts.items()}
         result.duration = round(time.monotonic() - start, 3)
         # A step that failed with continue_on_failure still fails the scenario
         result.passed = (
@@ -685,11 +712,47 @@ class ScenarioRunner:
 
     def _step_record_start(self, s: RecordStartStep) -> str:
         call = self._active(s.call)
+        if s.transcribe:
+            problem = speech.availability(self.app.config.speech.model_path)
+            if problem:  # fail before the call goes on, not after a long recording
+                raise StepFailedError(f"transcribe: true but {problem}")
+            self._transcribing.add(s.call)
+        else:
+            self._transcribing.discard(s.call)
         call.start_recording(self._file(s.file), both_directions=s.both_directions)
         return call.recording_path
 
     def _step_record_stop(self, s: RecordStopStep) -> str:
-        return self._call(s.call).stop_recording()
+        path = self._call(s.call).stop_recording()
+        if not (path and s.call in self._transcribing):
+            return path
+        self._transcribing.discard(s.call)
+        try:
+            text = speech.get_transcriber(self.app.config.speech.model_path).transcribe(path)
+        except PhoneSimulError as exc:
+            raise StepFailedError(f"transcription failed: {exc}") from exc
+        self.transcripts.setdefault(s.call, []).append(text)
+        try:
+            Path(path).with_suffix(".txt").write_text(text + "\n", encoding="utf-8")
+        except OSError as exc:
+            logger.warning("Cannot write transcript next to %s: %s", path, exc)
+        return f"{path} -> {text!r}"
+
+    def _step_expect_speech(self, s: ExpectSpeechStep) -> str:
+        self._call(s.call)
+        heard = self.transcripts.get(s.call)
+        if not heard:
+            raise StepFailedError(
+                "no transcript yet: use record_start with transcribe: true, then record_stop"
+            )
+        phrase = self._resolve(s.phrase)
+        ok, score = speech.match_phrase(heard[-1], phrase, s.match, s.threshold)
+        detail = f"{s.match} match {score:.2f} for {phrase!r} in {heard[-1]!r}"
+        if ok:
+            return detail
+        if not s.required:
+            return f"not found (optional): {detail}"
+        raise StepFailedError(f"expected speech not heard: {detail}")
 
     def _step_hold(self, s: HoldStep) -> None:
         self._active(s.call).hold()
@@ -778,6 +841,15 @@ class ScenarioRunner:
             if a.type == "max_packet_loss_pct":
                 return q.loss_pct <= a.expected, f"loss {q.loss_pct}% ({q.packets_lost} packets)"
             return q.jitter_ms <= a.expected, f"jitter {q.jitter_ms} ms (max {q.jitter_max_ms} ms)"
+        if a.type == "speech_contains":
+            heard = self.transcripts.get(a.call)
+            if not heard:
+                return False, "no transcript (record_start with transcribe: true)"
+            phrase = self._resolve(a.phrase)
+            scores = [speech.match_phrase(t, phrase, a.match, a.threshold) for t in heard]
+            ok = any(passed for passed, _ in scores)
+            best = max(sc for _, sc in scores)
+            return ok, f"{a.match} match {best:.2f} for {phrase!r} in {len(heard)} transcript(s)"
         msgs = call.find_messages(a.direction, a.method, a.status)
         where = f"{a.direction} {a.method or ''} {a.status or ''}".split()
         if not call.messages:
